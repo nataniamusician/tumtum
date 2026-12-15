@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f4f1,#111214);--card:light-dark(#ffffff,#1a1c1f);--ink:light-dark(#17181a,#ecebe7);--mute:light-dark(#6b6d70,#9a9c9f);
 --line:light-dark(#dcdcd6,#2d3034);--soft:light-dark(#efefea,#25282c);--red:light-dark(#cf3326,#ff6a5b);
---blue:light-dark(#1f5fe0,#77a4ff);--bluebg:light-dark(rgba(31,95,224,.13),rgba(119,164,255,.18));
+--blue:light-dark(#6fc000,#a3e635);--bluebg:light-dark(rgba(132,204,22,.2),rgba(163,230,53,.2));--yel:light-dark(#f2c200,#ffd43b);
 --lw:84px;--rh:40px;--ctl:42px;
 --gl:max(14px,env(safe-area-inset-left,0px));--gr:max(14px,env(safe-area-inset-right,0px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -28,7 +28,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr);-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:3px solid #1f5fe0;outline-offset:2px}
 .tp{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px;padding:8px var(--gr) 8px var(--gl);padding-top:max(8px,env(safe-area-inset-top,0px));border-bottom:1px solid var(--line)}
 h1{font-size:clamp(18px,2.2vw,26px);line-height:1;margin:0 4px 10px 0;font-weight:800;white-space:nowrap}
 .play{display:flex;align-items:center;gap:8px;height:var(--ctl);padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:600;font-size:16px;min-width:96px}
@@ -51,7 +51,7 @@ h1{font-size:clamp(18px,2.2vw,26px);line-height:1;margin:0 4px 10px 0;font-weigh
 .stat{display:flex;align-items:center;gap:10px;flex:none;margin-right:6px}
 .lamps{display:flex;gap:5px}
 .lamps i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line)}
-.lamps i.on{background:var(--blue);border-color:var(--blue)}
+.lamps i.on{background:var(--yel);border-color:var(--yel)}
 .lamps i.on.one{background:var(--red);border-color:var(--red)}
 .st{font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:baseline;gap:8px}
 .st b{font-size:17px}
@@ -115,7 +115,7 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
 @media (orientation:portrait) and (pointer:coarse){body:not(.port) .rot{display:flex}}
 @media (max-height:520px){:root{--ctl:38px;--lw:64px}.tp{padding-top:max(5px,env(safe-area-inset-top,0px));padding-bottom:5px;gap:4px 10px}.fld>span{font-size:11px;line-height:12px}.stp button{width:32px}.stp input{width:40px;font-size:16px}h1{margin-bottom:8px}.tb{padding-top:4px;padding-bottom:4px}.tab{height:32px;width:34px}.tb .btn{height:32px}.seg button{height:30px}.lab{font-size:12px;padding-right:6px}.st b{font-size:15px}.play{min-width:84px;padding:0 14px 0 12px}}
 @media (max-width:1000px),(max-height:520px){.hide-s{display:none}}
-@media (max-width:760px){.hide-xs{display:none}.lamps{display:none}.tp{gap:4px 8px}.stp button{width:30px}.stp input{width:36px}.play{min-width:0;padding:0 14px 0 10px}h1{font-size:17px}}
+@media (max-width:760px){.hide-xs{display:none}.lamps i{width:11px;height:11px}.tp{gap:4px 8px}.stp button{width:30px}.stp input{width:36px}.play{min-width:0;padding:0 14px 0 10px}h1{font-size:17px}}
 @media (max-width:700px){.tb #cpy{display:none}.tp{gap:4px 6px}h1{font-size:15px;margin-right:0}}
 @media (prefers-reduced-motion:reduce){svg .c.hit>g{transform:none}.toast,.pan{transition:none}}
 </style>
@@ -148,6 +148,7 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
  <div class="hd"><h2>Settings</h2><button class="btn" id="setX">Close</button></div>
  <label class="fld"><span>Time signature</span><select id="beats"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="5">5/4</option><option value="6">6/4</option><option value="7">7/4</option></select></label>
  <label class="fld"><span>Beat division</span><select id="sub"><option value="2">8th notes</option><option value="3">8th-note triplets</option><option value="4">16th notes</option></select></label>
+ <label class="fld"><span>Drum sound</span><select id="kit"><option value="modern">Modern: tight and bright</option><option value="vintage">Vintage: warm and round</option></select></label>
  <label class="chk"><input type="checkbox" id="clk">Metronome click</label>
  <label class="chk"><input type="checkbox" id="cin">One-bar count-in</label>
  <label class="fld"><span>Volume</span><input type="range" id="vol" min="0" max="100" style="accent-color:var(--red);height:28px"></label>
@@ -183,7 +184,7 @@ const PRE={
  shuffle:{beats:4,sub:3,bars:fromSpec(4,3,[{rd:[0,2,3,5,6,8,9,11],sn:[3,9],bd:[0,6,8]}])}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
-function defaults(){return{bpm:90,bars:2,loops:4,inf:false,beats:4,sub:4,clk:true,cin:true,vol:80,show:[],follow:true,view:'note',pat:clone(PRE.foto.bars)}}
+function defaults(){return{bpm:90,bars:2,loops:4,inf:false,beats:4,sub:4,clk:true,cin:true,vol:80,kit:'modern',show:[],follow:true,view:'note',pat:clone(PRE.foto.bars)}}
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!Array.isArray(S.pat))S=defaults();
@@ -209,37 +210,42 @@ function ub(){$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
 
 /* ---------- audio ---------- */
-let ctx,out,noise;
+let ctx,out,bus,vfx,noise;
 function audio(){
  if(!ctx){
   const AC=window.AudioContext||window.webkitAudioContext;
   try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
   out=ctx.createGain();out.gain.value=S.vol/100;out.connect(ctx.destination);
+  bus=ctx.createGain();
+  const sh=ctx.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(2.2*x)/Math.tanh(2.2)}sh.curve=cv;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6500;lp.Q.value=0.4;
+  const g=ctx.createGain();g.gain.value=0.85;sh.connect(lp).connect(g).connect(out);vfx=sh;routeKit();
   const len=ctx.sampleRate*2;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
  }
  if(ctx.state!=='running')ctx.resume();
  return ctx;
 }
+function routeKit(){if(!bus)return;bus.disconnect();bus.connect(S.kit==='vintage'?vfx:out)}
 function env(g,t,v,a,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
-function nz(t,dur,filters,v,dec){
+function nz(t,dur,filters,v,dec,dst=bus){
  const s=ctx.createBufferSource();s.buffer=noise;const g=ctx.createGain();let n=s;
  for(const [type,f] of filters){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;n.connect(b);n=b}
- n.connect(g).connect(out);env(g,t,v,0.001,dec);s.start(t,Math.random()*0.3);s.stop(t+dur);
+ n.connect(g).connect(dst);env(g,t,v,0.001,dec);s.start(t,Math.random()*0.3);s.stop(t+dur);
 }
-function tone(t,type,f0,f1,pd,v,dec){
+function tone(t,type,f0,f1,pd,v,dec,dst=bus){
  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+pd);
- o.connect(g).connect(out);env(g,t,v,0.002,dec);o.start(t);o.stop(t+dec+0.05);
+ o.connect(g).connect(dst);env(g,t,v,0.002,dec);o.start(t);o.stop(t+dec+0.05);
 }
 const RAT=[2,3,4.16,5.43,6.79,8.21];
 function metal(t,v,dec,bp=10000,hp=7000){
  const g=ctx.createGain(),b=ctx.createBiquadFilter(),h=ctx.createBiquadFilter();b.type='bandpass';b.frequency.value=bp;h.type='highpass';h.frequency.value=hp;
- b.connect(h).connect(g).connect(out);
+ b.connect(h).connect(g).connect(bus);
  for(const r of RAT){const o=ctx.createOscillator();o.type='square';o.frequency.value=40*r;o.connect(b);o.start(t);o.stop(t+dec+0.1)}
  env(g,t,v,0.001,dec);return g;
 }
 let openG=null;
 function choke(t){if(openG){try{openG.gain.cancelScheduledValues(t);openG.gain.setTargetAtTime(0.0001,t,0.01)}catch(e){}openG=null}}
-const SND={
+const MOD={
  bd:t=>{tone(t,'sine',165,44,0.12,1,0.42);nz(t,0.03,[['lowpass',2500]],0.35,0.012)},
  sn:t=>{tone(t,'triangle',230,170,0.05,0.55,0.11);nz(t,0.3,[['highpass',1300]],0.7,0.19)},
  hh:t=>{choke(t);metal(t,0.32,0.05)},
@@ -249,8 +255,20 @@ const SND={
  t1:t=>tone(t,'sine',240,160,0.18,0.85,0.32),
  t2:t=>tone(t,'sine',180,120,0.2,0.9,0.36),
  ft:t=>tone(t,'sine',120,82,0.22,0.95,0.42),
- click:(t,acc)=>tone(t,'sine',acc?1900:1300,acc?1880:1290,0.02,acc?0.45:0.28,0.035)
+ click:(t,acc)=>tone(t,'sine',acc?1900:1300,acc?1880:1290,0.02,acc?0.45:0.28,0.035,out)
 };
+const VIN={
+ bd:t=>{tone(t,'sine',120,52,0.09,1,0.34);tone(t,'triangle',70,50,0.1,0.35,0.3);nz(t,0.04,[['lowpass',900]],0.25,0.02)},
+ sn:t=>{tone(t,'triangle',196,168,0.06,0.7,0.15);nz(t,0.35,[['bandpass',2300],['highpass',700]],0.85,0.2)},
+ hh:t=>{choke(t);metal(t,0.3,0.065,7500,5200)},
+ oh:t=>{choke(t);openG=metal(t,0.28,0.36,7500,5200)},
+ cr:t=>{metal(t,0.2,1.1,6000,3500);nz(t,1.3,[['bandpass',5500]],0.3,1.0)},
+ rd:t=>{metal(t,0.16,0.7,5500,4000);tone(t,'sine',2600,2500,0.4,0.07,0.55)},
+ t1:t=>{tone(t,'sine',210,150,0.12,0.85,0.42);tone(t,'triangle',420,300,0.05,0.12,0.12)},
+ t2:t=>{tone(t,'sine',160,115,0.14,0.9,0.46);tone(t,'triangle',320,230,0.05,0.12,0.12)},
+ ft:t=>{tone(t,'sine',105,76,0.16,0.95,0.55);tone(t,'triangle',210,150,0.05,0.12,0.14)}
+};
+const SND=new Proxy({},{get:(o,k)=>k==='click'?MOD.click:(S.kit==='vintage'?VIN:MOD)[k]});
 
 /* ---------- scheduler ---------- */
 const AHEAD=0.12;let P=null,raf=0,queue=[],cur=null,worker;
@@ -317,14 +335,14 @@ function frame(){
 let lastSt='';
 function status(a,b){const k=a+'|'+b;if(k===lastSt)return;lastSt=k;const e=$('st');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=a;e.lastChild.textContent=b||''}
 function lamps(b){[...$('lamps').children].forEach((e,i)=>e.classList.toggle('on',i===b))}
-function drawLamps(){$('lamps').innerHTML=Array.from({length:S.beats},(_,i)=>'<i class="'+(i?'':'one')+'"></i>').join('')}
+function drawLamps(){$('lamps').innerHTML=Array.from({length:S.beats},(_,i)=>'<i class="'+(i?'':'one')+'"></i>').join('');if(P&&cur)lamps(Math.floor(cur.step/S.sub))}
 let ptab=-1;function playTab(b){if(b===ptab)return;ptab=b;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('pl',+t.dataset.b===b))}
 
 /* ---------- highlight ---------- */
 let hlKey='';
 function hl(q){
  const k=q?q.bar+':'+q.step:'';if(k===hlKey)return;hlKey=k;
- document.querySelectorAll('.on,.hit').forEach(e=>e.classList.remove('on','hit'));
+ document.querySelectorAll('#sheet .on,#sheet .hit').forEach(e=>e.classList.remove('on','hit'));
  document.querySelectorAll('.bar.now').forEach(e=>e.classList.remove('now'));
  document.querySelectorAll('.ph').forEach(e=>e.setAttribute('visibility','hidden'));
  if(!q)return;
@@ -499,7 +517,7 @@ function setBars(v){const nv=clamp(Math.round(+v||S.bars),1,16);if(nv===S.bars){
 function setLoops(v){S.loops=clamp(Math.round(+v||S.loops),1,999);$('loops').value=S.loops;save()}
 function syncInputs(){
  $('bpm').value=S.bpm;$('nbars').value=S.bars;$('loops').value=S.loops;$('inf').setAttribute('aria-pressed',S.inf);$('loops').disabled=S.inf;
- $('beats').value=S.beats;$('sub').value=S.sub;$('clk').checked=S.clk;$('cin').checked=S.cin;$('vol').value=S.vol;$('fol').setAttribute('aria-pressed',S.follow);
+ $('beats').value=S.beats;$('sub').value=S.sub;$('clk').checked=S.clk;$('kit').value=S.kit;$('cin').checked=S.cin;$('vol').value=S.vol;$('fol').setAttribute('aria-pressed',S.follow);
 }
 $('bpm').addEventListener('change',e=>setBpm(e.target.value));
 $('bpmD').onclick=()=>setBpm(S.bpm-1);$('bpmU').onclick=()=>setBpm(S.bpm+1);
@@ -509,6 +527,7 @@ $('loops').addEventListener('change',e=>setLoops(e.target.value));
 $('lpD').onclick=()=>setLoops(S.loops-1);$('lpU').onclick=()=>setLoops(S.loops+1);
 $('inf').onclick=()=>{S.inf=!S.inf;$('inf').setAttribute('aria-pressed',S.inf);$('loops').disabled=S.inf;save()};
 $('clk').onchange=e=>{S.clk=e.target.checked;save()};
+$('kit').onchange=e=>{S.kit=e.target.value;save();audio();routeKit();if(!P){const t=ctx.currentTime+0.03,d=0.18;SND.bd(t);SND.hh(t);SND.hh(t+d);SND.sn(t+2*d);SND.hh(t+2*d);SND.hh(t+3*d)}};
 $('cin').onchange=e=>{S.cin=e.target.checked;save()};
 $('vol').oninput=e=>{S.vol=+e.target.value;if(out)out.gain.setTargetAtTime(S.vol/100,ctx.currentTime,0.01);save()};
 let taps=[];
