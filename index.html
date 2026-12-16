@@ -141,7 +141,7 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
 <body>
 <header class="tp">
  <h1>Tumtum 🥁🐔</h1>
- <button class="play" id="play" aria-pressed="false"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12.5-7.5z"/></svg><span id="ptx">Play</span></button>
+ <button class="play" id="play" aria-pressed="false" title="Play from the selected bar (Space)"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4.5v15l12.5-7.5z"/></svg><span id="ptx">Play</span></button>
  <div class="fld"><span>Tempo (BPM)</span><div class="grp"><div class="stp"><button id="bpmD" aria-label="Slower">−</button><input id="bpm" type="number" inputmode="numeric" min="30" max="260" aria-label="Tempo in BPM"><button id="bpmU" aria-label="Faster">+</button></div><button class="btn hide-xs" id="tap" title="Tap a few times along with the beat">Tap</button></div></div>
  <div class="fld"><span>Bars</span><div class="stp"><button id="barD" aria-label="Fewer bars">−</button><input id="nbars" type="number" inputmode="numeric" min="1" max="256" aria-label="Number of bars"><button id="barU" aria-label="More bars">+</button></div></div>
  <div class="fld"><span>Repeat loop</span><div class="grp"><div class="stp"><button id="lpD" aria-label="Fewer repeats">−</button><input id="loops" type="number" inputmode="numeric" min="1" max="999" aria-label="Times to repeat the loop"><button id="lpU" aria-label="More repeats">+</button></div><button class="btn" id="inf" aria-pressed="false" title="Repeat endlessly" aria-label="Repeat endlessly" style="font-size:20px">∞</button></div></div>
@@ -310,14 +310,15 @@ function timer(){
 const PLAYI='<path d="M7 4.5v15l12.5-7.5z"/>',STOPI='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
 function start(){
  audio();timer();
- fixLr();P={phase:S.cin?'cnt':'play',bar:S.lo-1,step:0,loop:0,t:ctx.currentTime+0.06,end:null};
+ fixLr();const b0=sel>=S.lo-1&&sel<=S.hi-1?sel:S.lo-1;P={phase:S.cin?'cnt':'play',bar:b0,from:b0,step:0,loop:0,t:ctx.currentTime+0.06,end:null};
  queue=[];cur=null;worker.postMessage(1);sched();
  $('play').setAttribute('aria-pressed','true');$('ptx').textContent='Stop';$('pico').innerHTML=STOPI;
- if(S.follow&&pageOf(sel)!==pageOf(S.lo-1)){sel=S.lo-1;renderAll()}
+ if(sel!==b0){sel=b0;renderAll()}
  cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
 }
 function stop(msg){
- if(!P)return;P=null;worker.postMessage(0);queue=[];
+ if(!P)return;const was=msg==='Done'?P.from:S.follow&&!msg&&cur&&!cur.cnt&&!cur.done?cur.bar:null;P=null;worker.postMessage(0);queue=[];
+ if(was!=null&&was!==sel){const pg=pageOf(was)===pageOf(sel);sel=was;pg?select0():renderAll()}
  if(openG)choke(ctx.currentTime);
  $('play').setAttribute('aria-pressed','false');$('ptx').textContent='Play';$('pico').innerHTML=PLAYI;
  hl(null);cur=null;status(msg||'Ready','');lamps(-1);playTab(-1);
@@ -338,7 +339,7 @@ function sched(){
   }
   P.t+=60/S.bpm/S.sub;P.step++;
   if(P.step>=n){P.step=0;
-   if(P.phase==='cnt'){P.phase='play';P.bar=S.lo-1}
+   if(P.phase==='cnt'){P.phase='play';P.bar=P.from}
    else if(++P.bar>S.hi-1){P.bar=S.lo-1;P.loop++;
     if(!S.inf&&P.loop>=S.loops){P.end=P.t;queue.push({t:P.t,done:1});break}}
   }
@@ -500,6 +501,7 @@ function redrawBar(b){
  bar.querySelectorAll('.cell').forEach(c=>{const v=S.pat[b][c.dataset.i][c.dataset.s];c.setAttribute('aria-pressed',!!v);c.classList.toggle('g',v===2)});
  const svg=bar.querySelector('svg.nt');if(svg)draw(svg);hlKey='';if(cur&&!cur.cnt)hl(cur);
 }
+function select0(){document.querySelectorAll('.bar').forEach(e=>e.classList.toggle('sel',+e.dataset.b===sel&&L.k>1));renderTabs()}
 function select(b){if(b===sel)return;sel=b;document.querySelectorAll('.bar').forEach(e=>e.classList.toggle('sel',+e.dataset.b===sel&&L.k>1));renderTabs()}
 
 /* ---------- editing ---------- */
