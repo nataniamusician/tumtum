@@ -202,7 +202,7 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width
   <div class="fld"><span>Sound on or off (or tap an instrument name on the sheet)</span><div class="chips" id="mutes"></div></div>
  </section>
  <section class="ps"><h3>Sound</h3>
-  <label class="fld"><span>Drum sound</span><select id="kit"><option value="modern">Modern: tight and bright</option><option value="vintage">Vintage: warm and round</option></select></label>
+  <label class="fld"><span>Drum sound</span><select id="kit"><option value="modern">Modern: tight and bright</option><option value="vintage">Acoustic: real kit in a room</option></select></label>
   <label class="fld"><span>Volume</span><input type="range" id="vol" min="0" max="100" style="accent-color:var(--red);height:28px"></label>
   <label class="chk"><input type="checkbox" id="clk">Metronome click</label>
   <label class="chk"><input type="checkbox" id="cin">One-bar count-in</label>
@@ -289,7 +289,7 @@ function audio(){
  if(ctx.state!=='running')ctx.resume();
  return ctx;
 }
-function routeKit(){if(!bus)return;bus.disconnect();bus.connect(S.kit==='vintage'?vfx:out)}
+function routeKit(){if(!bus)return;bus.disconnect();bus.connect(out)}
 function env(g,t,v,a,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 function nz(t,dur,filters,v,dec,dst=hitDst){
  const s=ctx.createBufferSource();s.buffer=noise;const g=ctx.createGain();let n=s;
@@ -321,16 +321,54 @@ const MOD={
  ft:t=>tone(t,'sine',120,82,0.22,0.95,0.42),
  click:(t,acc)=>tone(t,'sine',acc?1900:1300,acc?1880:1290,0.02,acc?0.45:0.28,0.035,out)
 };
+/* ---------- acoustic kit: modal synthesis rendered once into buffers, played through a small room ---------- */
+let AK=null,akIn=null,akPan={};
+function m32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function biq(x,type,f,q,sr){const w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*q);let b0,b1,b2;const a0=1+al,a1=-2*c,a2=1-al;
+ if(type==='hp'){b0=(1+c)/2;b1=-(1+c);b2=b0}else if(type==='lp'){b0=(1-c)/2;b1=1-c;b2=b0}else{b0=al;b1=0;b2=-al}
+ let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const y=(b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=x[i];y2=y1;y1=y;x[i]=y}return x}
+function modes(d,sr,f0,list,drop,dropT,r){const kd=Math.exp(-1/(dropT*sr));for(const [ratio,amp,dec] of list){let ph=r()*6.28,e=amp,dr=drop;const k=Math.exp(-1/(dec*sr)),w0=2*Math.PI*f0*ratio/sr;for(let i=0;i<d.length;i++){ph+=w0*(1+dr);dr*=kd;d[i]+=e*Math.sin(ph);e*=k;if(e<1e-5)break}}}
+function noiseBuf(n,r){const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=r()*2-1;return a}
+function addEnv(d,src,sr,amp,att,dec,start=0){for(let i=0;i<src.length&&i+start<d.length;i++){const t=i/sr;d[i+start]+=amp*src[i]*(t<att?t/att:Math.exp(-(t-att)/dec))}}
+function metalPartials(d,sr,r,n,lo,hi,amp,dec,decSpread){for(let p=0;p<n;p++){const f=lo*Math.pow(hi/lo,Math.pow(r(),0.8)),dd=dec*(0.5+decSpread*r())*Math.pow(4000/f,0.35),w=2*Math.PI*f*(1+0.002*(r()-.5))/sr,c=Math.cos(w),s=Math.sin(w),k=Math.exp(-1/(dd*sr)),ph=r()*6.28;let x=Math.cos(ph),y=Math.sin(ph),e=amp*(0.4+r())/Math.sqrt(n);for(let i=0;i<d.length;i++){const nx=x*c-y*s;y=x*s+y*c;x=nx;d[i]+=e*y;e*=k;if(e<1e-5)break}}}
+function norm(d,peak){let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const g=peak/(m||1);for(let i=0;i<d.length;i++)d[i]*=g;const f=Math.min(400,d.length>>3);for(let i=0;i<f;i++)d[d.length-1-i]*=i/f;return d}
+const AKDEF={
+ bd:(sr,r)=>{const d=new Float32Array(sr*0.6|0);modes(d,sr,56,[[1,1,0.32],[1.6,0.32,0.11],[2.25,0.14,0.07],[2.9,0.06,0.05]],0.55,0.022,r);
+  const c=biq(noiseBuf(sr*0.012|0,r),'bp',2800,0.8,sr);addEnv(d,c,sr,0.9,0.0004,0.0025);const b=biq(noiseBuf(sr*0.09|0,r),'lp',420,0.7,sr);addEnv(d,b,sr,0.5,0.001,0.03);
+  for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*1.4);return norm(d,0.95)},
+ sn:(sr,r)=>{const d=new Float32Array(sr*0.5|0);modes(d,sr,188,[[1,0.9,0.09],[1.59,0.45,0.06],[2.14,0.3,0.05],[2.3,0.22,0.045],[2.65,0.15,0.04],[2.92,0.1,0.035]],0.12,0.01,r);
+  const w=biq(biq(noiseBuf(d.length,r),'hp',1800,0.7,sr),'lp',9500,0.7,sr);addEnv(d,w,sr,1.15,0.0015,0.13);
+  const w2=biq(noiseBuf(d.length,r),'bp',4200,0.9,sr);addEnv(d,w2,sr,0.35,0.001,0.06);
+  const s=biq(noiseBuf(sr*0.01|0,r),'hp',3000,0.7,sr);addEnv(d,s,sr,0.8,0.0003,0.002);return norm(d,0.9)},
+ tom:(f0,len)=>(sr,r)=>{const d=new Float32Array(sr*len|0);modes(d,sr,f0,[[1,1,len*0.55],[1.59,0.38,len*0.22],[2.14,0.22,len*0.14],[2.3,0.14,len*0.1],[2.65,0.1,len*0.08]],0.09,0.05,r);
+  const s=biq(noiseBuf(sr*0.015|0,r),'bp',f0*9,1.2,sr);addEnv(d,s,sr,0.45,0.0004,0.004);const sk=biq(noiseBuf(sr*0.12|0,r),'bp',f0*2.2,2,sr);addEnv(d,sk,sr,0.25,0.001,0.04);return norm(d,0.85)},
+ hh:(sr,r)=>{const d=new Float32Array(sr*0.16|0);metalPartials(d,sr,r,70,2800,15500,1,0.05,1.2);const n=biq(noiseBuf(d.length,r),'hp',7000,0.7,sr);addEnv(d,n,sr,0.45,0.0005,0.035);
+  for(let i=0;i<d.length;i++)d[i]*=Math.exp(-i/(sr*0.045));biq(d,'hp',3200,0.7,sr);return norm(d,0.55)},
+ oh:(sr,r)=>{const d=new Float32Array(sr*1.1|0);metalPartials(d,sr,r,110,2500,15500,1,0.55,1.3);const n=biq(noiseBuf(d.length,r),'hp',6000,0.7,sr);addEnv(d,n,sr,0.35,0.002,0.35);biq(d,'hp',2600,0.7,sr);return norm(d,0.5)},
+ cr:(sr,r)=>{const d=new Float32Array(sr*2.6|0);metalPartials(d,sr,r,160,380,14500,1,1.5,1.4);const n=biq(noiseBuf(d.length,r),'hp',3500,0.7,sr);addEnv(d,n,sr,0.5,0.004,0.9);biq(d,'hp',300,0.7,sr);
+  for(let i=0;i<d.length;i++){const t=i/sr;d[i]*=t<0.006?t/0.006:1}return norm(d,0.6)},
+ rd:(sr,r)=>{const d=new Float32Array(sr*2.2|0);metalPartials(d,sr,r,120,450,13000,0.8,1.3,1.2);modes(d,sr,3350,[[1,0.06,0.5],[1.41,0.04,0.35]],0,1,r);
+  const p=biq(noiseBuf(sr*0.02|0,r),'bp',5200,1.5,sr);addEnv(d,p,sr,0.5,0.0003,0.006);biq(d,'hp',350,0.7,sr);return norm(d,0.42)}
+};
+AKDEF.t1=AKDEF.tom(196,0.75);AKDEF.t2=AKDEF.tom(147,0.85);AKDEF.ft=AKDEF.tom(98,1.1);
+const AKPAN={hh:-0.3,oh:-0.3,sn:-0.06,bd:0,t1:-0.18,t2:0.12,ft:0.38,cr:-0.45,rd:0.42};
+function roomIR(sr){const n=sr*1.3|0,b=ctx.createBuffer(2,n,sr),r=m32(77);
+ for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let k=0;k<14;k++){const at=(0.004+r()*0.04)*sr|0;d[at]+=(r()*2-1)*0.6*(1-k/16)}
+  let lp=0;for(let i=0;i<n;i++){const t=i/sr,x=(r()*2-1)*Math.exp(-t/0.16)*(t<0.008?t/0.008:1);const a=Math.max(0.08,0.55-t*0.5);lp+=a*(x-lp);d[i]+=lp*0.55}}
+ return b}
+function akReady(){if(AK)return;const sr=ctx.sampleRate;AK={};
+ for(const id in AKPAN){AK[id]=[1,2,3].map(v=>{const d=AKDEF[id](sr,m32(id.charCodeAt(0)*131+id.charCodeAt(1)*7+v*977)),b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);return b})}
+ akIn=ctx.createGain();const dry=ctx.createGain();dry.gain.value=0.92;const cv=ctx.createConvolver();cv.buffer=roomIR(sr);const wet=ctx.createGain();wet.gain.value=0.3;
+ const lowc=ctx.createBiquadFilter();lowc.type='highpass';lowc.frequency.value=180;
+ akIn.connect(dry).connect(out);akIn.connect(lowc).connect(cv).connect(wet).connect(out);
+ for(const id in AKPAN){const p=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();if(p.pan)p.pan.value=AKPAN[id];p.connect(akIn);akPan[id]=p}}
+let akRR=0;
+function akHit(id,t,gain=1){akReady();const s=ctx.createBufferSource(),g=ctx.createGain(),v=AK[id];s.buffer=v[(akRR++)%v.length];
+ const gh=hitDst===ghostG,vel=(gh?0.26:1)*gain*(0.9+Math.random()*0.14);g.gain.value=vel;s.playbackRate.value=1+(Math.random()-.5)*0.012;
+ s.connect(g).connect(akPan[id]);s.start(t);return g}
 const VIN={
- bd:t=>{tone(t,'sine',120,52,0.09,1,0.34);tone(t,'triangle',70,50,0.1,0.35,0.3);nz(t,0.04,[['lowpass',900]],0.25,0.02)},
- sn:t=>{tone(t,'triangle',196,168,0.06,0.7,0.15);nz(t,0.35,[['bandpass',2300],['highpass',700]],0.85,0.2)},
- hh:t=>{choke(t);metal(t,0.3,0.065,7500,5200)},
- oh:t=>{choke(t);openG=metal(t,0.28,0.36,7500,5200)},
- cr:t=>{metal(t,0.2,1.1,6000,3500);nz(t,1.3,[['bandpass',5500]],0.3,1.0)},
- rd:t=>{metal(t,0.16,0.7,5500,4000);tone(t,'sine',2600,2500,0.4,0.07,0.55)},
- t1:t=>{tone(t,'sine',210,150,0.12,0.85,0.42);tone(t,'triangle',420,300,0.05,0.12,0.12)},
- t2:t=>{tone(t,'sine',160,115,0.14,0.9,0.46);tone(t,'triangle',320,230,0.05,0.12,0.12)},
- ft:t=>{tone(t,'sine',105,76,0.16,0.95,0.55);tone(t,'triangle',210,150,0.05,0.12,0.14)}
+ bd:t=>akHit('bd',t),sn:t=>akHit('sn',t),t1:t=>akHit('t1',t),t2:t=>akHit('t2',t),ft:t=>akHit('ft',t),
+ hh:t=>{choke(t);akHit('hh',t,0.9)},oh:t=>{choke(t);openG=akHit('oh',t,0.85)},cr:t=>akHit('cr',t,0.85),rd:t=>akHit('rd',t,0.8)
 };
 const SND=new Proxy({},{get:(o,k)=>k==='click'?MOD.click:(S.kit==='vintage'?VIN:MOD)[k]});
 
@@ -343,7 +381,7 @@ function timer(){
 }
 const PLAYI='<path d="M7 4.5v15l12.5-7.5z"/>',STOPI='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
 function start(){
- audio();timer();if(!S.follow){S.follow=true;$('fol').setAttribute('aria-pressed','true');save()}
+ audio();timer();if(S.kit==='vintage')akReady();if(!S.follow){S.follow=true;$('fol').setAttribute('aria-pressed','true');save()}
  fixLr();const b0=sel>=S.lo-1&&sel<=S.hi-1?sel:S.lo-1;P={phase:S.cin?'cnt':'play',bar:b0,from:b0,step:0,loop:0,t:ctx.currentTime+0.06,end:null};
  queue=[];cur=null;worker.postMessage(1);sched();
  $('play').setAttribute('aria-pressed','true');$('ptx').textContent='Stop';$('pico').innerHTML=STOPI;
@@ -619,7 +657,7 @@ $('loops').addEventListener('change',e=>setLoops(e.target.value));
 $('lpD').onclick=()=>setLoops(S.loops-1);$('lpU').onclick=()=>setLoops(S.loops+1);
 $('inf').onclick=()=>{S.inf=!S.inf;$('inf').setAttribute('aria-pressed',S.inf);$('loops').disabled=S.inf;save()};
 $('clk').onchange=e=>{S.clk=e.target.checked;save()};
-$('kit').onchange=e=>{S.kit=e.target.value;save();audio();routeKit();if(!P){const t=ctx.currentTime+0.03,d=0.18;SND.bd(t);SND.hh(t);SND.hh(t+d);SND.sn(t+2*d);SND.hh(t+2*d);SND.hh(t+3*d)}};
+$('kit').onchange=e=>{S.kit=e.target.value;save();audio();routeKit();if(S.kit==='vintage')akReady();if(!P){const t=ctx.currentTime+0.03,d=0.18;SND.bd(t);SND.hh(t);SND.hh(t+d);SND.sn(t+2*d);SND.hh(t+2*d);SND.hh(t+3*d)}};
 $('cin').onchange=e=>{S.cin=e.target.checked;save()};
 $('vol').oninput=e=>{S.vol=+e.target.value;if(out)out.gain.setTargetAtTime(S.vol/100,ctx.currentTime,0.01);save()};
 let taps=[];
@@ -775,7 +813,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='PageDown'||e.key==='PageUp')&&tag!=='SELECT'&&tag!=='INPUT'){e.preventDefault();goPage(e.key==='PageDown'?1:-1);return}
  if(e.code==='Space'&&!(tag==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='range')&&tag!=='SELECT'&&!e.repeat){e.preventDefault();P?stop():start()}
 });
-addEventListener('pointerdown',()=>audio(),{once:true,capture:true});
+addEventListener('pointerdown',()=>{audio();if(S.kit==='vintage')setTimeout(()=>{try{akReady()}catch(e){}},50)},{once:true,capture:true});
 let lastSz='';
 const ro=new ResizeObserver(()=>{const m=$('sheet'),k=m.clientWidth+'x'+m.clientHeight;if(k===lastSz)return;lastSz=k;
  const old=JSON.stringify(L);layout();if(JSON.stringify(L)!==old)renderAll();else drawAll()});
