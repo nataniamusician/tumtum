@@ -696,7 +696,7 @@ function applySong(r,name){
 $('openB').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const nm=f.name.toLowerCase();let r;
-  if(/\.(pdf|png|jpe?g|heic|webp|gif)$/.test(nm)||f.type.startsWith('image/'))throw new Error('Tumtum cannot read PDFs or photos: they are pictures of notes. Export the score from your notation app as MusicXML or MIDI, or ask Claude to convert it to a Tumtum file.');
+  if(/\.(pdf|png|jpe?g|heic|webp|gif)$/.test(nm)||f.type.startsWith('image/'))throw new Error('Tumtum cannot read PDFs or photos: they are pictures of notes. Export the score from your notation app as MusicXML or MIDI, or open the score in the Tumtum version inside Claude, which can read PDFs and photos.');
   if(/\.midi?$/.test(nm))r=parseMidi(await f.arrayBuffer());
   else if(/\.mxl$/.test(nm))r=parseXml(await unzip(await f.arrayBuffer()));
   else if(/\.json$/.test(nm))r=parseTumtum(JSON.parse(await f.text()));
