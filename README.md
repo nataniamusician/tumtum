@@ -4,3 +4,7 @@ Drum practice app. These files are a ready-to-host web app (PWA): put the whole 
 
 - iPhone/iPad: open in Safari, tap Share, then Add to Home Screen.
 - Android: open in Chrome, tap the menu, then Install app.
+
+## Credits
+
+The Acoustic drum kit uses samples from the FluidR3_GM soundfont by Frank Wen, MIT licence (see LICENSE-FluidR3_GM.txt).
