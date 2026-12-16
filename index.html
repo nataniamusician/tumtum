@@ -342,7 +342,7 @@ function timer(){
 }
 const PLAYI='<path d="M7 4.5v15l12.5-7.5z"/>',STOPI='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
 function start(){
- audio();timer();
+ audio();timer();if(!S.follow){S.follow=true;$('fol').setAttribute('aria-pressed','true');save()}
  fixLr();const b0=sel>=S.lo-1&&sel<=S.hi-1?sel:S.lo-1;P={phase:S.cin?'cnt':'play',bar:b0,from:b0,step:0,loop:0,t:ctx.currentTime+0.06,end:null};
  queue=[];cur=null;worker.postMessage(1);sched();
  $('play').setAttribute('aria-pressed','true');$('ptx').textContent='Stop';$('pico').innerHTML=STOPI;
