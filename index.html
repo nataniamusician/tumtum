@@ -115,6 +115,7 @@ svg .gh{opacity:.35;pointer-events:none}
 .pan.open{transform:none;visibility:visible}
 #sheet{touch-action:none;overscroll-behavior:contain}
 #sheet.sl>*{animation:slI .22s ease-out}#sheet.slu>*{animation:slU .22s ease-out}#sheet.bump>*{animation:bmp .25s}#sheet.bumpu>*{animation:bmpU .25s}
+#sheet.fd>*{animation:fdI .16s linear}@keyframes fdI{from{opacity:.55}}
 @keyframes slI{from{transform:translateY(28px);opacity:.3}}@keyframes slU{from{transform:translateY(-28px);opacity:.3}}@keyframes bmp{50%{transform:translateY(-8px)}}@keyframes bmpU{50%{transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){#sheet>*{animation:none!important}}
 .pan{padding-top:0!important}
@@ -391,7 +392,7 @@ function frame(){
   cur=q;
   if(q.cnt){hl(null);const b=Math.floor(q.step/S.sub);status('Count '+(b+1),'Get ready');lamps(b)}
   else{
-   if(S.follow&&pageOf(q.bar)!==pageOf(sel)){sel=q.bar;renderAll()}
+   if(S.follow&&pageOf(q.bar)!==pageOf(sel)){sel=q.bar;renderAll();anim('fd')}
    hl(q);playTab(q.bar);status('Bar '+bl(q.bar)+(S.secs[q.bar]?' '+S.secs[q.bar]:'')+(lrOn()?' ('+bl(S.lo-1)+'–'+bl(S.hi-1)+')':' / '+bl(S.bars-1)),'Loop '+(q.loop+1)+(S.inf?'':' / '+S.loops));lamps(Math.floor(q.step/S.sub))}
  }
  raf=requestAnimationFrame(frame);
@@ -555,9 +556,10 @@ function svgHit(e){
 }
 let sw=null,swiped=0,wAcc=0,wT=0,wLock=0;
 function goPage(d){const last=pageOf(S.bars-1),np=pageOf(sel)+d;
- if(np<0||np>last){const s=$('sheet');s.classList.remove('bump','bumpu');void s.offsetWidth;s.classList.add(d>0?'bump':'bumpu');return}
+ if(np<0||np>last){anim(d>0?'bump':'bumpu');return}
  if(P&&S.follow){S.follow=false;$('fol').setAttribute('aria-pressed','false');save();toast('Follow is off while you look around. Turn Follow on to track playback again.')}
- sel=Math.min(S.bars-1,np*L.k);renderAll();const s=$('sheet');s.classList.remove('sl','slu');void s.offsetWidth;s.classList.add(d>0?'sl':'slu')}
+ sel=Math.min(S.bars-1,np*L.k);renderAll();anim(d>0?'sl':'slu')}
+let animT;function anim(c){const s=$('sheet');clearTimeout(animT);s.classList.remove('sl','slu','bump','bumpu','fd');void s.offsetWidth;s.classList.add(c);animT=setTimeout(()=>s.classList.remove(c),300)}
 $('sheet').addEventListener('pointerdown',e=>{if(e.button)return;sw={x:e.clientX,y:e.clientY,t:e.target,mv:0};
  const bar=e.target.closest('.bar');if(bar)select(+bar.dataset.b);
  if(e.target.closest('svg.nt'))e.preventDefault()});
