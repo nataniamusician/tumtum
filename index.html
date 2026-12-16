@@ -732,7 +732,7 @@ function parseXml(text){
 function parseTumtum(o){
  if(!o||!Array.isArray(o.bars))throw new Error('This JSON file is not a Tumtum song.');
  const beats=clamp(+o.beats||4,1,12),sub=[2,3,4].includes(+o.sub)?+o.sub:4,n=beats*sub;
- const pat=o.bars.slice(0,256).map(b=>{const p=mk(beats,sub);for(const k in b){const id=k==='gs'?'sn':k.startsWith('g:')?k.slice(2):k;if(!p[id]||!Array.isArray(b[k]))continue;const v=(k==='gs'||k.startsWith('g:'))?2:1;for(const s of b[k])if(s>=0&&s<n&&p[id][s]!==1)p[id][s]=v}return p});
+ const pat=o.bars.slice(0,256).map(b=>{const p=mk(beats,sub);for(const k in b){const id=k==='gs'?'sn':k.startsWith('g:')?k.slice(2):k;if(!p[id])continue;if(typeof b[k]==='string'){const c=b[k].replace(/[|\s]/g,'');for(let s=0;s<n&&s<c.length;s++){const x=c[s];if(/[-.0_]/.test(x))continue;const v=/[g(]/i.test(x)?2:1;if(p[id][s]!==1)p[id][s]=v}continue}if(!Array.isArray(b[k]))continue;const v=(k==='gs'||k.startsWith('g:'))?2:1;for(const s of b[k])if(s>=0&&s<n&&p[id][s]!==1)p[id][s]=v}return p});
  const secs={};for(const k in (o.sections||{}))secs[+k]=String(o.sections[k]).slice(0,6);
  return{pat,beats,sub,bars:pat.length,cut:o.bars.length>256?o.bars.length:0,skip:0,bpm:+o.bpm||null,first:o.firstBar??1,secs,title:String(o.title||'').slice(0,80)};
 }
@@ -777,6 +777,11 @@ addEventListener('pointerdown',()=>audio(),{once:true,capture:true});
 let lastSz='';
 const ro=new ResizeObserver(()=>{const m=$('sheet'),k=m.clientWidth+'x'+m.clientHeight;if(k===lastSz)return;lastSz=k;
  const old=JSON.stringify(L);layout();if(JSON.stringify(L)!==old)renderAll();else drawAll()});
+function toTumtum(){const n=S.beats*S.sub,ch=v=>v===2?'g':v?'x':'-';return{tumtum:1,title:S.title||'',bpm:S.bpm,beats:S.beats,sub:S.sub,firstBar:S.first??1,sections:S.secs||{},bars:S.pat.slice(0,S.bars).map(p=>{const o={};for(const i of INS){const r=p[i.id];if(r&&r.some(Boolean))o[i.id]=Array.from({length:n},(_,k)=>ch(r[k])).join('')}return o})}}
+$('saveB').hidden=false;
+$('saveB').onclick=async()=>{const nm=(S.title||'tumtum-song').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,60)||'tumtum-song',fn=nm+'.tumtum.json',txt=JSON.stringify(toTumtum(),null,1);
+ try{const file=new File([txt],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})&&(/iPad|iPhone|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>1)){await navigator.share({files:[file],title:fn});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved '+fn+'. Open it any time with Open score file.')};
 syncInputs();renderAll();ub();ro.observe($('sheet'));
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
